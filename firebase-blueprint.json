@@ -1,0 +1,657 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated owner profile stored strictly under the owner's UID (PII isolated to owner only).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "SettingsDoc": {
+      "title": "SettingsDoc",
+      "description": "Owner workspace preferences synchronized across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "retrievalCapacity": {
+          "type": "number",
+          "enum": [100, 300, 500]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["strict", "creative"]
+        },
+        "selectedModel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "steeringPreset": {
+          "type": "string",
+          "enum": ["auto", "workshop_study", "strict_critic", "concise_executive", "supportive"]
+        },
+        "operatingRules": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "fontScale": {
+          "type": "number"
+        },
+        "hideUserMessages": {
+          "type": "boolean"
+        },
+        "hideThoughts": {
+          "type": "boolean"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "activeTextbookIds": {
+          "type": "array",
+          "description": "Up to 20 active notebook IDs selected in the workspace."
+        },
+        "activeThreadId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "nextStateId": {
+          "type": "number"
+        },
+        "nextPlanId": {
+          "type": "number"
+        },
+        "nextQuestionId": {
+          "type": "number"
+        },
+        "nextSessionId": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "retrievalCapacity",
+        "mode",
+        "selectedModel",
+        "steeringPreset",
+        "operatingRules",
+        "fontScale",
+        "hideUserMessages",
+        "hideThoughts",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TextbookDoc": {
+      "title": "TextbookDoc",
+      "description": "Shared notebook / textbook document owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subjectPath": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "domainTags": {
+          "type": "array",
+          "description": "Up to 20 canonical lowercase domain tags."
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 400000
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "createdAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "subjectPath",
+        "domainTags",
+        "content",
+        "archived",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StateItemDoc": {
+      "title": "StateItemDoc",
+      "description": "Personal learning state entry owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "numericId": {
+          "type": "number"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["personal", "cognitive", "domain", "preference", "project", "meta"]
+        },
+        "stance": {
+          "type": "string",
+          "enum": ["understood", "partial", "gap", "strength", "like", "dislike", "belief", "fact", "deferred"]
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["manual", "chat_inferred", "reinterpreted", "textbook_reaction"]
+        },
+        "subjectPaths": {
+          "type": "array"
+        },
+        "tags": {
+          "type": "array"
+        },
+        "textbookRefJson": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "timePrecision": {
+          "type": "string",
+          "enum": ["date", "datetime"]
+        },
+        "timeRef": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "numericId",
+        "text",
+        "scope",
+        "stance",
+        "sourceType",
+        "subjectPaths",
+        "tags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlanDoc": {
+      "title": "PlanDoc",
+      "description": "Time-sensitive plan or recurring reminder owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "numericId": {
+          "type": "number"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "done", "cancelled"]
+        },
+        "dueAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "dueLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "recurrence": {
+          "type": "string",
+          "enum": ["once", "daily", "weekly", "monthly", "yearly"]
+        },
+        "reminderMinutesBefore": {
+          "type": "number"
+        },
+        "reminderDisabled": {
+          "type": "boolean"
+        },
+        "remindedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastCompletedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 20 canonical lowercase tags."
+        },
+        "sourceThreadId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "numericId",
+        "text",
+        "status",
+        "tags",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuestionDoc": {
+      "title": "QuestionDoc",
+      "description": "Spaced repetition flashcard owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "numericId": {
+          "type": "number"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "hint": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "source": {
+          "type": "string",
+          "enum": ["textbook_extracted", "chat_extracted", "manual"]
+        },
+        "subjectPaths": {
+          "type": "array"
+        },
+        "tags": {
+          "type": "array"
+        },
+        "textbookRefJson": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "linkedStateId": {
+          "type": "number"
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["2m", "20m", "2h", "1d", "3d", "1w", "2w", "1mo", "mastered"]
+        },
+        "repetitions": {
+          "type": "number"
+        },
+        "intervalDays": {
+          "type": "number"
+        },
+        "easeFactor": {
+          "type": "number"
+        },
+        "lapses": {
+          "type": "number"
+        },
+        "dueAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastReviewedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastGrade": {
+          "type": "string",
+          "enum": ["again", "hard", "good", "easy"]
+        },
+        "reviewHistoryJson": {
+          "type": "string",
+          "maxLength": 25000
+        },
+        "createdAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "numericId",
+        "prompt",
+        "answer",
+        "source",
+        "subjectPaths",
+        "tags",
+        "repetitions",
+        "intervalDays",
+        "easeFactor",
+        "lapses",
+        "dueAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatThreadDoc": {
+      "title": "ChatThreadDoc",
+      "description": "Metadata header for a user chat thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["general", "past_review"]
+        },
+        "textbookId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "textbookIds": {
+          "type": "array",
+          "description": "Up to 20 attached notebook IDs for this thread."
+        },
+        "lastActivityAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "interpretedThroughMessageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "interpretationMarkersJson": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "compactedSummaryText": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "compactedSummaryUpdatedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "compactedSummarySessionId": {
+          "type": "number"
+        },
+        "compactedSummaryCount": {
+          "type": "number"
+        },
+        "compactedSummaryOriginalTokens": {
+          "type": "number"
+        },
+        "compactedSummaryOriginalTokensPartial": {
+          "type": "boolean"
+        },
+        "compactedSummaryCompactedTokens": {
+          "type": "number"
+        },
+        "compactedSummaryAuto": {
+          "type": "boolean"
+        },
+        "createdAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "createdAt", "updatedAt"]
+    },
+    "ChatMessageDoc": {
+      "title": "ChatMessageDoc",
+      "description": "Individual chat message inside a user chat thread (no raw base64 image blobs).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "textbookId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "proposedQuestionsJson": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "metadataJson": {
+          "type": "string",
+          "maxLength": 60000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "role", "text", "timestamp", "createdAt"]
+    },
+    "SessionDoc": {
+      "title": "SessionDoc",
+      "description": "Reinterpretation / compaction audit log entry owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "number"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "payloadJson": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "sessionId", "timestamp", "payloadJson", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SettingsDoc" },
+      "description": "Owner-only workspace settings document."
+    },
+    "/users/{userId}/textbooks/{textbookId}": {
+      "schema": { "$ref": "#/entities/TextbookDoc" },
+      "description": "Owner-only shared textbooks / notebook pages."
+    },
+    "/users/{userId}/state_items/{itemId}": {
+      "schema": { "$ref": "#/entities/StateItemDoc" },
+      "description": "Owner-only My State entries."
+    },
+    "/users/{userId}/plans/{planId}": {
+      "schema": { "$ref": "#/entities/PlanDoc" },
+      "description": "Owner-only time-sensitive plans and recurring reminders."
+    },
+    "/users/{userId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionDoc" },
+      "description": "Owner-only spaced-repetition Question List cards."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SessionDoc" },
+      "description": "Owner-only reinterpretation session audit logs."
+    },
+    "/users/{userId}/chat_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/ChatThreadDoc" },
+      "description": "Owner-only chat thread metadata headers."
+    },
+    "/users/{userId}/chat_threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessageDoc" },
+      "description": "Owner-only chat messages belonging to a chat thread."
+    }
+  }
+}

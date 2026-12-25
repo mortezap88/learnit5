@@ -1,0 +1,475 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Primitives ===
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+    function isStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 120));
+    }
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // === Entity Validation Blueprints (Anti-Update-Gap) ===
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'photoURL', 'email', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.displayName is string && data.displayName.size() <= 120
+        && isOptionalString(data, 'photoURL', 1000)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.email == request.auth.token.email
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'retrievalCapacity', 'mode', 'selectedModel', 'steeringPreset',
+          'operatingRules', 'fontScale', 'hideUserMessages', 'hideThoughts', 'theme',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'retrievalCapacity', 'mode', 'selectedModel', 'steeringPreset',
+          'operatingRules', 'fontScale', 'hideUserMessages', 'hideThoughts', 'theme',
+          'activeTextbookIds', 'activeThreadId', 'nextStateId', 'nextPlanId',
+          'nextQuestionId', 'nextSessionId', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.retrievalCapacity in [100, 300, 500]
+        && data.mode in ['strict', 'creative']
+        && data.selectedModel is string && data.selectedModel.size() >= 1 && data.selectedModel.size() <= 64
+        && data.steeringPreset in ['auto', 'workshop_study', 'strict_critic', 'concise_executive', 'supportive']
+        && data.operatingRules is string && data.operatingRules.size() <= 1200
+        && data.fontScale is number && data.fontScale >= 80 && data.fontScale <= 150
+        && data.hideUserMessages is bool
+        && data.hideThoughts is bool
+        && data.theme in ['light', 'dark']
+        && (!('activeTextbookIds' in data) || isStringList(data.activeTextbookIds, 20))
+        && isOptionalString(data, 'activeThreadId', 128)
+        && (!('nextStateId' in data) || (data.nextStateId is number && data.nextStateId >= 1 && data.nextStateId <= 1000000000))
+        && (!('nextPlanId' in data) || (data.nextPlanId is number && data.nextPlanId >= 1 && data.nextPlanId <= 1000000000))
+        && (!('nextQuestionId' in data) || (data.nextQuestionId is number && data.nextQuestionId >= 1 && data.nextQuestionId <= 1000000000))
+        && (!('nextSessionId' in data) || (data.nextSessionId is number && data.nextSessionId >= 1 && data.nextSessionId <= 1000000000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTextbook(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'subjectPath', 'domainTags', 'content', 'archived',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'subjectPath', 'domainTags', 'content', 'archived',
+          'createdAtIso', 'updatedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.subjectPath is string && data.subjectPath.size() <= 200
+        && isStringList(data.domainTags, 20)
+        && data.content is string && data.content.size() <= 400000
+        && data.archived is bool
+        && isOptionalString(data, 'createdAtIso', 40)
+        && isOptionalString(data, 'updatedAtIso', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStateItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'numericId', 'text', 'scope', 'stance', 'sourceType',
+          'subjectPaths', 'tags', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'numericId', 'text', 'scope', 'stance', 'sourceType',
+          'subjectPaths', 'tags', 'textbookRefJson', 'confidence', 'timePrecision',
+          'timeRef', 'updatedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.numericId is number && data.numericId >= 1 && data.numericId <= 1000000000
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.scope in ['personal', 'cognitive', 'domain', 'preference', 'project', 'meta']
+        && data.stance in ['understood', 'partial', 'gap', 'strength', 'like', 'dislike', 'belief', 'fact', 'deferred']
+        && data.sourceType in ['manual', 'chat_inferred', 'reinterpreted', 'textbook_reaction']
+        && isStringList(data.subjectPaths, 12)
+        && isStringList(data.tags, 20)
+        && isOptionalString(data, 'textbookRefJson', 1000)
+        && (!('confidence' in data) || (data.confidence is number && data.confidence >= 0 && data.confidence <= 1))
+        && (!('timePrecision' in data) || data.timePrecision in ['date', 'datetime'])
+        && isOptionalString(data, 'timeRef', 40)
+        && isOptionalString(data, 'updatedAtIso', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlan(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'numericId', 'text', 'status', 'tags', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'numericId', 'text', 'status', 'dueAt', 'dueLabel', 'recurrence',
+          'reminderMinutesBefore', 'reminderDisabled', 'remindedAt', 'lastCompletedAt',
+          'tags', 'sourceThreadId', 'createdAtIso', 'updatedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.numericId is number && data.numericId >= 1 && data.numericId <= 1000000000
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+        && data.status in ['open', 'done', 'cancelled']
+        && isOptionalString(data, 'dueAt', 40)
+        && isOptionalString(data, 'dueLabel', 120)
+        && (!('recurrence' in data) || data.recurrence in ['once', 'daily', 'weekly', 'monthly', 'yearly'])
+        && (!('reminderMinutesBefore' in data) || (data.reminderMinutesBefore is number && data.reminderMinutesBefore >= 0 && data.reminderMinutesBefore <= 10080))
+        && (!('reminderDisabled' in data) || data.reminderDisabled is bool)
+        && isOptionalString(data, 'remindedAt', 40)
+        && isOptionalString(data, 'lastCompletedAt', 40)
+        && isStringList(data.tags, 20)
+        && isOptionalString(data, 'sourceThreadId', 128)
+        && isOptionalString(data, 'createdAtIso', 40)
+        && isOptionalString(data, 'updatedAtIso', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestion(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'numericId', 'prompt', 'answer', 'source', 'subjectPaths', 'tags',
+          'repetitions', 'intervalDays', 'easeFactor', 'lapses', 'dueAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'numericId', 'prompt', 'answer', 'hint', 'source', 'subjectPaths', 'tags',
+          'textbookRefJson', 'linkedStateId', 'stage', 'repetitions', 'intervalDays',
+          'easeFactor', 'lapses', 'dueAt', 'lastReviewedAt', 'lastGrade', 'reviewHistoryJson',
+          'createdAtIso', 'updatedAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.numericId is number && data.numericId >= 1 && data.numericId <= 1000000000
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 1200
+        && data.answer is string && data.answer.size() >= 1 && data.answer.size() <= 4000
+        && isOptionalString(data, 'hint', 500)
+        && data.source in ['textbook_extracted', 'chat_extracted', 'manual']
+        && isStringList(data.subjectPaths, 12)
+        && isStringList(data.tags, 20)
+        && isOptionalString(data, 'textbookRefJson', 1000)
+        && (!('linkedStateId' in data) || (data.linkedStateId is number && data.linkedStateId >= 1 && data.linkedStateId <= 1000000000))
+        && (!('stage' in data) || data.stage in ['2m', '20m', '2h', '1d', '3d', '1w', '2w', '1mo', 'mastered'])
+        && data.repetitions is number && data.repetitions >= 0 && data.repetitions <= 100000
+        && data.intervalDays is number && data.intervalDays >= 0 && data.intervalDays <= 100000
+        && data.easeFactor is number && data.easeFactor >= 1.0 && data.easeFactor <= 5.0
+        && data.lapses is number && data.lapses >= 0 && data.lapses <= 100000
+        && data.dueAt is string && data.dueAt.size() <= 40
+        && isOptionalString(data, 'lastReviewedAt', 40)
+        && (!('lastGrade' in data) || data.lastGrade in ['again', 'hard', 'good', 'easy'])
+        && isOptionalString(data, 'reviewHistoryJson', 25000)
+        && isOptionalString(data, 'createdAtIso', 40)
+        && isOptionalString(data, 'updatedAtIso', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatThread(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'kind', 'textbookId', 'textbookIds', 'lastActivityAt',
+          'interpretedThroughMessageId', 'interpretationMarkersJson',
+          'compactedSummaryText', 'compactedSummaryUpdatedAt',
+          'compactedSummarySessionId', 'compactedSummaryCount',
+          'compactedSummaryOriginalTokens', 'compactedSummaryOriginalTokensPartial',
+          'compactedSummaryCompactedTokens',
+          'compactedSummaryAuto', 'createdAtIso', 'updatedAtIso',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && (!('kind' in data) || data.kind in ['general', 'past_review'])
+        && isOptionalString(data, 'textbookId', 128)
+        && (!('textbookIds' in data) || isStringList(data.textbookIds, 20))
+        && isOptionalString(data, 'lastActivityAt', 40)
+        && isOptionalString(data, 'interpretedThroughMessageId', 128)
+        && isOptionalString(data, 'interpretationMarkersJson', 10000)
+        && isOptionalString(data, 'compactedSummaryText', 50000)
+        && isOptionalString(data, 'compactedSummaryUpdatedAt', 40)
+        && (!('compactedSummarySessionId' in data) || (data.compactedSummarySessionId is number && data.compactedSummarySessionId >= 1 && data.compactedSummarySessionId <= 1000000000))
+        && (!('compactedSummaryCount' in data) || (data.compactedSummaryCount is number && data.compactedSummaryCount >= 0 && data.compactedSummaryCount <= 1000000))
+        && (!('compactedSummaryOriginalTokens' in data) || (data.compactedSummaryOriginalTokens is number && data.compactedSummaryOriginalTokens >= 0 && data.compactedSummaryOriginalTokens <= 100000000))
+        && (!('compactedSummaryOriginalTokensPartial' in data) || data.compactedSummaryOriginalTokensPartial is bool)
+        && (!('compactedSummaryCompactedTokens' in data) || (data.compactedSummaryCompactedTokens is number && data.compactedSummaryCompactedTokens >= 0 && data.compactedSummaryCompactedTokens <= 100000000))
+        && (!('compactedSummaryAuto' in data) || data.compactedSummaryAuto is bool)
+        && isOptionalString(data, 'createdAtIso', 40)
+        && isOptionalString(data, 'updatedAtIso', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'role', 'text', 'timestamp', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'role', 'text', 'textbookId', 'timestamp',
+          'proposedQuestionsJson', 'metadataJson', 'createdAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.role in ['user', 'assistant']
+        && data.text is string && data.text.size() <= 100000
+        && isOptionalString(data, 'textbookId', 128)
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 40
+        && isOptionalString(data, 'proposedQuestionsJson', 50000)
+        && isOptionalString(data, 'metadataJson', 60000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSession(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'sessionId', 'timestamp', 'payloadJson', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'sessionId', 'timestamp', 'payloadJson', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId
+        && data.sessionId is number && data.sessionId >= 1 && data.sessionId <= 1000000000
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 40
+        && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 150000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // === Owner Profile (PII Isolated to Owner Only) ===
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'email', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // === Workspace Settings ===
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(settingId)
+          && isOwner(userId)
+          && isValidSettings(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(settingId)
+          && isOwner(userId)
+          && isValidSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'retrievalCapacity', 'mode', 'selectedModel', 'steeringPreset',
+            'operatingRules', 'fontScale', 'hideUserMessages', 'hideThoughts',
+            'theme', 'activeTextbookIds', 'activeThreadId', 'nextStateId',
+            'nextPlanId', 'nextQuestionId', 'nextSessionId', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+      }
+
+      // === Textbooks / Notebooks ===
+      match /textbooks/{textbookId} {
+        allow get: if isValidId(userId) && isValidId(textbookId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(textbookId)
+          && isOwner(userId)
+          && isValidTextbook(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(textbookId)
+          && isOwner(userId)
+          && isValidTextbook(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subjectPath', 'domainTags', 'content', 'archived',
+            'createdAtIso', 'updatedAtIso', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(textbookId) && isOwner(userId);
+      }
+
+      // === My State Entries ===
+      match /state_items/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(itemId)
+          && isOwner(userId)
+          && isValidStateItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(itemId)
+          && isOwner(userId)
+          && isValidStateItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().numericId == existing().numericId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'text', 'scope', 'stance', 'sourceType', 'subjectPaths', 'tags',
+            'textbookRefJson', 'confidence', 'timePrecision', 'timeRef', 'updatedAtIso', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+
+      // === Time-Sensitive Plans ===
+      match /plans/{planId} {
+        allow get: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(planId)
+          && isOwner(userId)
+          && isValidPlan(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(planId)
+          && isOwner(userId)
+          && isValidPlan(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().numericId == existing().numericId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'text', 'status', 'dueAt', 'dueLabel', 'recurrence', 'reminderMinutesBefore',
+            'reminderDisabled', 'remindedAt', 'lastCompletedAt', 'tags',
+            'sourceThreadId', 'createdAtIso', 'updatedAtIso', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+      }
+
+      // === Spaced Repetition Question Bank ===
+      match /questions/{questionId} {
+        allow get: if isValidId(userId) && isValidId(questionId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(questionId)
+          && isOwner(userId)
+          && isValidQuestion(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(questionId)
+          && isOwner(userId)
+          && isValidQuestion(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().numericId == existing().numericId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'prompt', 'answer', 'hint', 'source', 'subjectPaths', 'tags',
+            'textbookRefJson', 'linkedStateId', 'stage', 'repetitions',
+            'intervalDays', 'easeFactor', 'lapses', 'dueAt', 'lastReviewedAt',
+            'lastGrade', 'reviewHistoryJson', 'createdAtIso', 'updatedAtIso', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(questionId) && isOwner(userId);
+      }
+
+      // === Reinterpretation Session Audit Logs ===
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidSession(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().sessionId == existing().sessionId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'timestamp', 'payloadJson', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      // === Chat Threads ===
+      match /chat_threads/{threadId} {
+        allow get: if isValidId(userId) && isValidId(threadId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(threadId)
+          && isOwner(userId)
+          && isValidChatThread(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(threadId)
+          && isOwner(userId)
+          && isValidChatThread(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'kind', 'textbookId', 'textbookIds', 'lastActivityAt',
+            'interpretedThroughMessageId', 'interpretationMarkersJson',
+            'compactedSummaryText', 'compactedSummaryUpdatedAt',
+            'compactedSummarySessionId', 'compactedSummaryCount',
+            'compactedSummaryOriginalTokens', 'compactedSummaryOriginalTokensPartial',
+            'compactedSummaryCompactedTokens',
+            'compactedSummaryAuto', 'createdAtIso', 'updatedAtIso', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(threadId) && isOwner(userId);
+
+        // === Chat Messages Subcollection ===
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(threadId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isValidId(userId) && isValidId(threadId) && isValidId(messageId)
+            && isOwner(userId)
+            && isValidChatMessage(incoming(), userId)
+            && incoming().createdAt == request.time
+            && parentUserExists(userId)
+            && exists(/databases/$(database)/documents/users/$(userId)/chat_threads/$(threadId));
+          allow update: if isValidId(userId) && isValidId(threadId) && isValidId(messageId)
+            && isOwner(userId)
+            && isValidChatMessage(incoming(), userId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().role == existing().role
+            && incoming().text == existing().text
+            && incoming().timestamp == existing().timestamp
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'proposedQuestionsJson', 'metadataJson'
+            ]);
+          allow delete: if isValidId(userId) && isValidId(threadId) && isValidId(messageId) && isOwner(userId);
+        }
+      }
+    }
+  }
+}

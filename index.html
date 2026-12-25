@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          document.documentElement.classList.toggle("dark", Boolean(isDark));
+          document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
+    <title>Matn — Chat & Textbook Notebook</title>
+    <meta name="description" content="Side-by-side personal learning chat and monochrome textbook notebook sharing live active textbooks." />
+    <meta property="og:title" content="Matn — Chat & Textbook Notebook" />
+    <meta property="og:description" content="Side-by-side personal learning chat and monochrome textbook notebook sharing live active textbooks." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="bg-[#f6f6f6] text-[#171717] dark:bg-[#0d0d0d] dark:text-[#ededed] antialiased selection:bg-black/15 selection:text-black dark:selection:bg-white/20 dark:selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

@@ -1,0 +1,459 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Self-hosted Persian & Latin Web Fonts (served locally from /fonts/, zero external CDN) */
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/vazirmatn-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/vazirmatn-arabic-500-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/vazirmatn-arabic-600-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/vazirmatn-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/vazirmatn-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/vazirmatn-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/vazirmatn-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/vazirmatn-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/source-serif-4-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/source-serif-4-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/source-serif-4-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+  --matn-chrome: #f6f6f6;
+  --matn-canvas: #ffffff;
+  --matn-surface: #f0f0f0;
+  --matn-surface-hover: #e7e7e7;
+  --matn-border: #e2e2e2;
+  --matn-ink: #1a1a1a;
+  --matn-ink-bright: #0a0a0a;
+  --matn-ink-muted: #666666;
+  --matn-token-bg: #f0f0f0;
+  --matn-token-border: #d8d8d8;
+  --matn-token-ink: #171717;
+  --matn-strong: #0d0d0d;
+  --matn-em: #333333;
+  --matn-scroll-thumb: #cfcfcf;
+  --matn-scroll-thumb-hover: #b0b0b0;
+  --matn-breath-ink: #666666;
+
+  /* Exact three font sizes for the textbook ladder */
+  --matn-fs-lg: clamp(1.5rem, 2.8vw, 1.92rem);   /* Main title (largest) */
+  --matn-fs-md: clamp(1.16rem, 1.8vw, 1.28rem);  /* Mini title (medium) */
+  --matn-fs-sm: 0.98rem;                         /* Main text (smallest) */
+
+  /* Fixed ~1cm horizontal indent step per Left/Right arrow press */
+  --matn-indent-step: 38px;
+}
+
+.dark {
+  color-scheme: dark;
+  --matn-chrome: #121212;
+  --matn-canvas: #1a1a1a;
+  --matn-surface: #222222;
+  --matn-surface-hover: #282828;
+  --matn-border: #2e2e2e;
+  --matn-ink: #e8e8e8;
+  --matn-ink-bright: #f4f4f4;
+  --matn-ink-muted: #8c8c8c;
+  --matn-token-bg: #2c2c2c;
+  --matn-token-border: #383838;
+  --matn-token-ink: #f0f0f0;
+  --matn-strong: #f5f5f5;
+  --matn-em: #dcdcdc;
+  --matn-scroll-thumb: #303030;
+  --matn-scroll-thumb-hover: #444444;
+  --matn-breath-ink: #a3a3a3;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--matn-canvas);
+  color: var(--matn-ink);
+  font-family: "Vazirmatn", -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow: hidden;
+}
+
+.matn-mono {
+  font-family: "JetBrains Mono", "Vazirmatn", monospace;
+}
+
+.matn-prose {
+  font-family: "Vazirmatn", sans-serif;
+}
+
+.matn-prose-ltr h1,
+.matn-prose-ltr .matn-h1-font {
+  font-family: "Source Serif 4", "Vazirmatn", serif;
+}
+
+/* Exactly three font sizes */
+.matn-fs-lg {
+  font-size: var(--matn-fs-lg);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.matn-fs-md {
+  font-size: var(--matn-fs-md);
+  line-height: 1.55;
+}
+
+.matn-fs-sm {
+  font-size: var(--matn-fs-sm);
+  line-height: 1.85;
+  letter-spacing: 0.005em;
+}
+
+/* Inline technical term & numeric code chip matching monochrome textbook aesthetic */
+.matn-token {
+  display: inline;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  font-family: "JetBrains Mono", "Vazirmatn", monospace;
+  font-size: 0.82em;
+  font-weight: 500;
+  line-height: 1.5;
+  padding: 0.1em 0.36em;
+  margin: 0 0.08em;
+  border-radius: 4px;
+  background-color: var(--matn-token-bg);
+  border: 1px solid var(--matn-token-border);
+  color: var(--matn-token-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rendered blocks behave like a dead static image: default cursor, no caret, no selection, no hover/focus glow */
+.matn-block-editor {
+  outline: none;
+  border-radius: 4px;
+  cursor: default;
+  caret-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.matn-block-editor::selection,
+.matn-block-editor *::selection {
+  background: transparent;
+}
+
+.matn-block-strong strong {
+  color: var(--matn-strong);
+  font-weight: 700;
+}
+
+.matn-block-strong em {
+  font-style: italic;
+  color: var(--matn-em);
+}
+
+/* Minimal adaptive scrollbar */
+.matn-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.matn-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.matn-scroll::-webkit-scrollbar-thumb {
+  background: var(--matn-scroll-thumb);
+  border-radius: 999px;
+}
+
+.matn-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--matn-scroll-thumb-hover);
+}
+
+.matn-tabs-scroll::-webkit-scrollbar {
+  height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matn-block-editor {
+    transition: none;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Merged chatchat utilities */
+:root {
+  --app-font-scale: 1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.prose-scale {
+  font-size: calc(0.9375rem * var(--app-font-scale, 1));
+  line-height: 1.5;
+}
+
+.rtl-auto {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
+.quiet-breath {
+  font-size: 0.9rem;
+  color: var(--matn-breath-ink);
+  animation: quiet-breath-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes quiet-breath-pulse {
+  0%, 100% {
+    opacity: 0.32;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+/* Subtle scrollbar for chat & sidebar panels */
+.chat-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.chat-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: rgba(163, 163, 163, 0.22);
+  border-radius: 9999px;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(163, 163, 163, 0.38);
+}
+
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #171717;
+}
+.dark input[type="checkbox"],
+.dark input[type="radio"] {
+  accent-color: #e5e5e5;
+}
+
+@layer components {
+  /* Dual-mass spring physics drawer stage */
+  .dual-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #eef1f4;
+    --dual-drawer-w: 248px;
+    --dual-split: 46%;
+  }
+
+  .dark .dual-stage {
+    background: #0a0a0a;
+  }
+
+  .dual-drawer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--dual-drawer-w);
+    z-index: 10;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform-origin: left center;
+  }
+
+  .dual-chat {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--dual-split);
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border-right: 1px solid #e5e7eb;
+    z-index: 25; /* slightly above doc so fast overshoot skims cleanly over it */
+    overflow: hidden;
+    transform-origin: left center;
+  }
+
+  .dark .dual-chat {
+    background: #141414;
+    border-right-color: #1e1e1e;
+  }
+
+  .dual-doc {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--dual-split);
+    width: calc(100% - var(--dual-split));
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    z-index: 20;
+    overflow: hidden;
+    transform-origin: left center;
+  }
+
+  .dark .dual-doc {
+    background: #1a1a1a;
+  }
+
+  .dual-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--dual-split);
+    width: 5px;
+    margin-left: -2.5px;
+    z-index: 30;
+  }
+
+  .dual-scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.035);
+    border-radius: inherit;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 35;
+  }
+
+  .dark .dual-scrim {
+    background: rgba(0, 0, 0, 0.24);
+  }
+
+  @media (max-width: 1023px) {
+    .dual-chat {
+      width: 100%;
+      border-right: none;
+    }
+    .dual-doc {
+      left: 0;
+      width: 100%;
+    }
+    .dual-divider {
+      display: none;
+    }
+  }
+}
+
+
